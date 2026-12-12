@@ -15,7 +15,7 @@ const removedSlugs=historicalRemovedSlugs.filter(slug=>!approvedSlugs.has(slug))
 const registeredImages=JSON.parse(await readFile('src/image-overrides.json','utf8'));
 assert.equal(exhibits.length,400,'Run final browser acceptance against all 400 public products');
 assert.deepEqual(exhibits.filter(e=>e.image).map(e=>e.slug).sort(),exhibits.filter(e=>registeredImages[e.slug]).map(e=>e.slug).sort(),'All registered public photographs remain');
-const previousImages=JSON.parse(await readFile('docs/evidence/photo-expansion/before-image-overrides.json','utf8'));
+const previousImages=JSON.parse(await readFile('tests/fixtures/writing-style/photo-before-image-overrides.json','utf8'));
 for(const [slug,image] of Object.entries(previousImages)) if(byPublicSlug(slug)) assert.deepEqual(registeredImages[slug],image,`${slug}: preserve existing attribution`);
 function byPublicSlug(slug){return exhibits.some(e=>e.slug===slug)}
 assert.equal(chronicles?.status,'ready','Run final browser acceptance only after sourced chronicles are ready');
@@ -262,7 +262,14 @@ try {
   const appleCount=exhibits.filter(e=>e.brand==='Apple').length;
   await page.waitForFunction(count=>document.querySelector('#result-count').textContent===`${count} 件展品`,appleCount);
   assert.equal(await page.locator('.exhibit-card:visible').count(),appleCount);
-  check('Descending sort and Chinese brand aliases');
+  for (const [q,count] of [['三星',14],['佳能',7],['尼康',9],['大疆',1],['任天堂Switch',3],['iPhone 4 苹果',1]]) {
+    await page.getByLabel('搜索展品',{exact:true}).fill(q);
+    assert.equal(await page.locator('.exhibit-card:visible').count(), count, q);
+    assert.equal(new URL(page.url()).searchParams.get('q'), q);
+  }
+  await page.reload();
+  assert.equal(await page.locator('.exhibit-card:visible').first().getAttribute('data-slug'),'iphone-4');
+  check('Descending sort, Chinese brand aliases and mixed search after reload');
   for (const e of exhibits) {
     const response=await page.goto(base+`/exhibits/${e.slug}/`);
     assert.equal(response.status(),200,e.slug);
@@ -477,7 +484,11 @@ try {
     assert.equal(await staticPage.locator('.chronicle-stage:visible').count(),45);
     assert.equal(await staticPage.locator('.chronicle-node:visible').count(),chronicles.categories.flatMap(c=>c.nodes).length);
     assert(await staticPage.locator('.chronicle-node a[href^="https://"]').count()>0);
-    await staticPage.screenshot({path:'docs/evidence/expanded-no-js-chronicles.png',fullPage:true});
+    await staticPage.screenshot({path:'docs/evidence/expanded-no-js-chronicles.png'});
+    const lastNode=staticPage.locator('.chronicle-node').last();
+    await lastNode.scrollIntoViewIfNeeded();
+    assert(await lastNode.evaluate(e=>e.getBoundingClientRect().top<innerHeight));
+    await staticPage.screenshot({path:'docs/evidence/expanded-no-js-last-node.png'});
     await staticPage.goto(base+'/exhibits/sony-tps-l2/');
     assert(await staticPage.locator('#usage').isVisible()); assert(await staticPage.locator('#sources').isVisible());
   } finally { await noScript.close(); }

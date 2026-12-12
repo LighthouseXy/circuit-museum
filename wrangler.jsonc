@@ -1,0 +1,12 @@
+{
+  "name": "circuit-museum",
+  "compatibility_date": "2026-10-21",
+  "build": {
+    "command": "npm run build"
+  },
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

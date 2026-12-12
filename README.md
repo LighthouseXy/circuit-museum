@@ -1,85 +1,55 @@
 # Circuit Museum
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[Visit the museum](https://circuit-museum.lighthousexy.workers.dev/) · [Collection](https://circuit-museum.lighthousexy.workers.dev/exhibits/) · [Chronicles](https://circuit-museum.lighthousexy.workers.dev/chronicles/) · [简体中文](README.zh-CN.md)
 
-See the [development and maintenance history](DEVELOPMENT_HISTORY.en.md) for dated, commit-backed updates.
+Circuit Museum traces the history of everyday electronics through 400 products. Start with a [Sony Walkman](https://circuit-museum.lighthousexy.workers.dev/exhibits/sony-tps-l2/), explore the [iPhone 4](https://circuit-museum.lighthousexy.workers.dev/exhibits/iphone-4/), or follow a device through the changes in design, technology and daily life. The exhibition and its articles are in Chinese.
 
-Circuit Museum is a static digital museum about real consumer-electronics products and how their design, technology, and everyday use have changed over time. It combines an editorial catalog with sourced product histories. The website interface and exhibit articles are primarily in Chinese; this English README does not add an English-language website interface.
+## Explore the collection
 
-## Current collection
-
-The current source-data snapshot, checked on 2026-10-21 UTC, contains:
-
-- 400 product exhibits and 744 collection source records.
-- 16 thematic chronicle reading lines, 409 nodes, and 729 chronicle source records.
-- 139 exhibits with a primary photograph and 261 without one. The 140 image records also include one internal-detail image.
-- Five video links to their original publisher pages; videos are not downloaded or embedded.
-
-Source counts describe records, not unique websites. Citations support the claims and scope recorded for each source; they do not imply that every statement has been independently re-verified. Earlier references to 40 exhibits and October 3–4 test runs describe historical snapshots.
-
-## What it does
-
-- Presents a homepage, searchable collection, individual exhibit articles, product chronicles, and supporting curatorial pages.
-- Combines keyword, category, and decade filters with chronological sorting and shareable URL state.
-- Connects dated chronicle nodes to catalog exhibits and nearby source references.
-- Keeps product context, design, use, significance, and limitations alongside paragraph-level references.
-- Preserves image attribution and usage notes, and marks missing photographs instead of substituting an unverified model.
-
-## Development preview and screenshots
-
-[Open the protected development preview](https://circuit-museum-a5e6r7np6-lighthousexy-6060s-projects.vercel.app). Vercel sign-in is required. This separate development candidate is for review and browser checks, not a public production release or the default-branch build. Its media scope is limited to the existing CC0 photographs for `nest-protect-1` and `oculus-quest-2019`; it does not display all 139 catalog photographs.
-
-These unedited screenshots were captured in Cloud Chrome on 2026-10-21 from the protected two-photo development preview. They do not imply a public production launch, full-catalog photo restoration, or site-wide media-rights clearance. See [screenshot provenance and photo credits](docs/screenshots/circuit-museum/ATTRIBUTION.md) for the original authors, files, CC0 terms, and conversion notes.
-
-### Collection filter: Oculus Quest
-
-![Circuit Museum collection filtered to the first-generation Oculus Quest, showing its exhibit card, product photo, description, and source-credit line.](docs/screenshots/circuit-museum/circuit-museum-catalog-oculus-filter-2026-10-21-1172x751.jpg)
-
-### Exhibit detail: Oculus Quest
-
-![First-generation Oculus Quest detail page with the curation rationale, original 2019 photo, archive facts, and references.](docs/screenshots/circuit-museum/circuit-museum-quest-detail-2026-10-21-1172x751.jpg)
-
-### Exhibit detail: Nest Protect
-
-![First-generation Nest Protect detail page with the curation rationale, CC0 photo, year, category, and evidence links.](docs/screenshots/circuit-museum/circuit-museum-nest-detail-photo-credits-2026-10-21-1172x751.jpg)
+- Search by brand or model and combine product type, decade, reading line and [design award](https://circuit-museum.lighthousexy.workers.dev/awards/) filters. Try [任天堂 Switch](https://circuit-museum.lighthousexy.workers.dev/exhibits/?q=%E4%BB%BB%E5%A4%A9%E5%A0%82+Switch) or [iPhone 4 苹果](https://circuit-museum.lighthousexy.workers.dev/exhibits/?q=iPhone+4+%E8%8B%B9%E6%9E%9C). Copy the URL to share the results.
+- Browse 24 product types or follow 16 themed histories across 45 stages and 409 entries. Exhibit articles cite 744 source records and the chronicles cite 729.
+- View 146 exhibits with primary photographs and a separate internal view of the HP-35. The other 254 entries show the model, date and sources while the team checks potential photographs. Five video links lead to their original publishers.
 
 ## Run locally
 
-Use Node.js 22 or later. The ordinary static build has no third-party runtime or build dependencies and does not require external services or secrets. This branch has no dependency lockfile, so `npm ci` is not a setup step.
+Use Node.js 22 or later. The site builds offline with the files in this repository and Node.js built-ins.
 
 ```sh
 npm run build
 npm run dev
 ```
 
-Open <http://127.0.0.1:4173/>. Set `PORT` to use another local port. Output is written to `dist/`; rebuild after editing data or styles.
+Open <http://127.0.0.1:4173/>. Set `PORT` to change the port. Rebuild after changing source data, templates, scripts, photos or styles.
+
+## Verify and publish
 
 ```sh
 npm run lint
+npm run build
 npm test
 ```
 
-Build before testing because several tests inspect `dist/`. `lint` performs Node.js syntax checks. Some tests also inspect historical media evidence. In a clean tracked snapshot, `tests/photo-rights.test.mjs` currently references an ignored original-download cache and may fail with `ENOENT`; its candidate fix is separate from this documentation-only update. No new passing runtime-test result is claimed by this README change. Historical test scope and limits are recorded in [docs/test-results.md](docs/test-results.md).
+[GitHub Actions](.github/workflows/verify.yml) runs these checks on Node.js 22 and 24 and checks that the generated catalog matches the committed version. Tests read the pages in `dist/`, including their metadata, sitemap and photo credits.
 
-The protected preview's restricted-media commands and release-candidate tooling are not included in this default-branch documentation update. Do not assume commands from that separate candidate are available here. Optional image-maintenance scripts require separately supplied Sharp; historical browser scripts use separately supplied Playwright and Chrome. They are not ordinary site dependencies.
+For browser checks, start the preview in a separate checkout. The scripts write screenshots and results under `docs/evidence/`. Supply local paths to Playwright and Chrome.
 
-## Data and maintenance
+```sh
+node tests/expanded-browser.mjs /path/to/playwright /path/to/chrome
+node tests/awards-browser.mjs /path/to/playwright /path/to/chrome
+node tests/photos-browser.mjs /path/to/playwright /path/to/chrome docs/evidence/photo-expansion/round4
+```
 
-- [docs/collection.json](docs/collection.json): editable exhibit catalog, editorial sections, source IDs, paragraph references, and related exhibits.
-- [src/collection.json](src/collection.json): generated catalog used by the site; rebuild it through [scripts/import-collection.mjs](scripts/import-collection.mjs) rather than editing it directly.
-- [docs/chronicles.json](docs/chronicles.json): thematic reading lines, dated nodes, exhibit links, and a separate source registry.
-- [src/image-overrides.json](src/image-overrides.json): actual image-file mappings, creators, source pages, licenses, and conversion notes.
-- [docs/media-register.json](docs/media-register.json): older media candidates and video links; it is not the actual image library or proof of permission to redistribute a file.
-- [docs/implementation.md](docs/implementation.md): implementation history.
+[Wrangler](wrangler.jsonc) builds the site and publishes `dist/` as Cloudflare Workers static assets. Run `wrangler deploy --dry-run` to check the bundle. An authorized maintainer can publish with `wrangler deploy`. If the public hostname changes, update the canonical origin in [the builder](scripts/build.mjs), [publishing tests](tests/publishing.test.mjs) and museum links.
 
-For corrections, identify the stable exhibit slug, exact model, original source, supported claim, checked date, and any limitations. Keep editorial interpretation separate from manufacturer claims and individual observations. Preserve stable IDs and the site's existing numbering rules.
+## Maintain the collection
 
-Only add an image after checking its exact source file, model, terms, attribution, and permitted modifications. Do not replace a missing photograph with a similar model, treat a source URL as redistribution permission, or download and redistribute the linked videos. Keep credentials and private collaboration records out of contributions. After code or data changes, run a build, lint, and then tests, and report the actual environment and results.
+- Edit [the catalog](docs/collection.json) and [chronicles](docs/chronicles.json). Keep exhibit IDs and slugs stable. The build regenerates [the site data](src/collection.json).
+- For corrections, include the precise model, original source, supported claim, date checked and any limits of the evidence. Distinguish curatorial interpretation, manufacturer claims and individual experience.
+- Match each photo to the exact model and check the source file, license and permitted edits. Record its creator, source, terms and changes in [the image registry](src/image-overrides.json). See [the latest photo records](docs/evidence/photo-expansion/round4/imported-photos.json) for source and output checksums. Optional image-processing scripts use Sharp.
+- [The media register](docs/media-register.json) collects earlier candidates and video links. Keep videos linked to the publisher.
 
-## License and release status
+## License and history
 
-The project-owned original software and original technical documentation are licensed under the [MIT License](LICENSE), allowing commercial use, modification and redistribution with the required copyright and permission notices. See [LICENSE-SCOPE.md](LICENSE-SCOPE.md) and the [path inventory](docs/licensing/PATH-SCOPE.json) for the exact scope.
+The [MIT License](LICENSE) covers the original software and technical documentation listed in [the license scope](LICENSE-SCOPE.md) and [path inventory](docs/licensing/PATH-SCOPE.json). Preserve the copyright and permission notices when redistributing covered work. Museum databases, editorial content, third-party software, images, video, screenshots, fonts and hardware retain their respective rights. See [third-party notices](docs/licensing/THIRD-PARTY-NOTICES.md) and the per-image records.
 
-This is not a blanket license for the whole website or museum collection. The original 400-exhibit curatorial/source databases, third-party code and dependencies, images, audiovisual material, screenshots, fonts and hardware remain outside that grant. Their existing CC BY, CC BY-SA, CC0, public-domain, Unsplash or vendor-specific terms remain applicable where recorded. See [third-party rights](docs/licensing/THIRD-PARTY-NOTICES.md). Attribution records do not constitute new legal clearance. Package metadata points to the scope document because this repository contains mixed-license content.
-
-This README update does not change repository visibility, production deployment, media permissions, or website functionality. It does not claim external community adoption or a completed public release.
+[Development history](DEVELOPMENT_HISTORY.en.md) · [Implementation notes](docs/implementation.md) · [Earlier tests](docs/test-results.md) · [October 2026 preview and screenshots](https://github.com/LighthouseXy/circuit-museum/blob/6112c97b6852fffc94215fb18e23860a078af3c6/README.md#development-preview-and-screenshots) · [Screenshot credits](docs/screenshots/circuit-museum/ATTRIBUTION.md)

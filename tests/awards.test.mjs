@@ -51,7 +51,7 @@ test('award expansion preserves the 176 prior records and distinguishes award da
 test('new award product photographs retain prior image metadata and primary license evidence',async t=>{
   let manifest;try{manifest=await read('docs/evidence/photo-expansion/round3/imported-photos.json');}catch(e){if(e.code==='ENOENT'){t.skip('New award photos not imported yet');return;}throw e;}
   const images=await read('src/image-overrides.json');
-  for(const [slug,m]of Object.entries(await read('docs/evidence/expansion-400/before-images.json')))assert.deepEqual(images[slug],m,slug);
+  for(const [slug,m]of Object.entries(await read('tests/fixtures/writing-style/expansion-before-images.json')))assert.deepEqual(images[slug],m,slug);
   for(const r of manifest.records){
     assert(built.exhibits.find(e=>e.slug===r.slug)?.image,r.slug);
     const c=(await read(r.evidenceFile)).candidates.find(c=>c.title===r.sourceTitle);

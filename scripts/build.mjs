@@ -80,17 +80,42 @@ function sourceScope(s) {
  const fields=[['supports','支持范围'],['verification','核查方式与限制'],['sourceType','资料类型'],['independence','独立性'],['commercialDisclosure','商业关系']];
  return `<details class="source-scope"><summary>资料范围与核查记录</summary>${fields.filter(([k])=>s[k]).map(([k,label])=>`<p><strong>${label}</strong> ${esc(s[k])}</p>`).join('')}</details>`;
 }
-function layout(title, body, active = '', head = '') {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Circuit Museum</title><meta name="description" content="Circuit Museum 是关于真实电子产品设计、技术与生活变化的线上博物馆，通过馆藏与产品编年史阅读产品如何改变日常。"><meta name="theme-color" content="#ffffff"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>${head}</head><body><a class="skip" href="#main">跳到主要内容</a><header class="site-header"><div class="shell header-inner"><a class="brand" href="/" aria-label="Circuit Museum 首页"><span><strong>CIRCUIT MUSEUM</strong><small>赛博电子博物馆</small></span></a><nav aria-label="主导航">${navigation.map(([key,label,href])=>`<a href="${href}"${active===key?' aria-current="page"':''}>${label}</a>`).join('')}</nav></div></header><main id="main" class="shell">${body}</main><footer class="site-footer"><div class="shell"><div class="footer-top"><a class="brand" href="/"><span><strong>CIRCUIT MUSEUM</strong><small>通过产品，阅读技术与日常</small></span></a><a class="text-link" href="/about/#credits">史料与影像署名 <span>↗</span></a></div><div class="footer-bottom"><p>${exhibits.length} 件精选馆藏 · ${chronicles.categories.length} 条产品阅读线。</p><p>独立策展 · 不代表品牌官方 · 2026</p></div></div></footer></body></html>`;
+const origin = 'https://circuit-museum.lighthousexy.workers.dev';
+const descriptions = {
+  '': '从随身听到智能手机，沿着日常生活中的物件，读懂电子产品的设计与技术变迁。',
+  exhibits: `浏览 ${exhibits.length} 件电子产品。按品牌、型号、产品类型、年代和设计奖项筛选，查看实物图与史料。`,
+  chronicles: `沿 ${chronicles.categories.length} 条阅读线，跟随具体产品追溯通信、娱乐、家居与个人计算的变化。`,
+  awards: '查阅设计奖项的评选依据、奖项记录与入选产品，了解展品如何回应实际使用需求。',
+  about: '了解 Circuit Museum 的选品原则、资料核查方法、照片来源与署名。',
+  timeline: '时间线已迁至产品编年史，按使用场景与年代继续阅读。',
+  '404.html': '当前地址没有对应的展品，请返回馆藏按品牌或型号搜索。',
+};
+const sitemap = [];
+
+function pageMetadata(route, title) {
+  const exhibit = route.startsWith('exhibits/') ? bySlug.get(route.slice('exhibits/'.length)) : null;
+  const description = exhibit ? `${exhibit.name} · ${exhibit.summary}` : descriptions[route];
+  if (!description) throw new Error(`Missing description for ${route}`);
+  const meta = `<meta name="description" content="${esc(description)}">`;
+  if (route === '404.html' || route === 'timeline') return meta + '<meta name="robots" content="noindex">';
+  const url = new URL(route ? `/${route}/` : '/', origin).href;
+  sitemap.push(url);
+  return `${meta}<link rel="canonical" href="${esc(url)}"><meta property="og:title" content="${esc(title)} · Circuit Museum"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:type" content="${exhibit ? 'article' : 'website'}">`;
+}
+
+function layout(route, title, body, active = '', head = '') {
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Circuit Museum</title>${pageMetadata(route, title)}<meta name="theme-color" content="#ffffff"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>${head}</head><body><a class="skip" href="#main">跳到主要内容</a><header class="site-header"><div class="shell header-inner"><a class="brand" href="/" aria-label="Circuit Museum 首页"><span><strong>CIRCUIT MUSEUM</strong><small>赛博电子博物馆</small></span></a><nav aria-label="主导航">${navigation.map(([key,label,href])=>`<a href="${href}"${active===key?' aria-current="page"':''}>${label}</a>`).join('')}</nav></div></header><main id="main" class="shell">${body}</main><footer class="site-footer"><div class="shell"><div class="footer-top"><a class="brand" href="/"><span><strong>CIRCUIT MUSEUM</strong><small>通过产品，阅读技术与日常</small></span></a><a class="text-link" href="/about/#credits">史料与影像署名 <span>↗</span></a></div><div class="footer-bottom"><p>${exhibits.length} 件精选馆藏 · ${chronicles.categories.length} 条产品阅读线。</p><p>独立策展 · 2026</p></div></div></footer></body></html>`;
 }
 async function page(route, title, body, active, head) {
   const file = route.endsWith('.html') ? `dist/${route}` : `dist/${route}/index.html`;
   await mkdir(resolve(file, '..'), { recursive:true });
-  await writeFile(file, layout(title, body, active, head));
+  await writeFile(file, layout(route, title, body, active, head));
 }
 await rm('dist', { recursive:true, force:true });
 await mkdir('dist', { recursive:true });
-await cp('public', 'dist', { recursive:true });
+const images = new Set(exhibits.flatMap(e => [e.image?.path, e.teardown?.image?.path]).filter(Boolean));
+await mkdir('dist/images', { recursive:true });
+for (const path of images) await cp(`public${path}`, `dist${path}`);
 for (const name of ['style.css','app.js','catalog.js']) await cp(`src/${name}`, `dist/${name}`);
 await writeFile('dist/favicon.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="white"/><text x="3" y="32" fill="#202020" font-family="sans-serif" font-size="25">CM</text></svg>');
 
@@ -124,4 +149,10 @@ await page('timeline','产品编年史',`<section class="page-title"><h1>产品�
 
 await page('about','关于本展',`<header class="page-title"><p class="eyebrow">关于本展</p><h1>关于这份产品史图录</h1><p>Circuit Museum · 赛博电子博物馆，是一场关于电子产品与生活方式的独立线上展览。</p></header><div class="about-body"><h2>从早期形态到当代观察</h2><p>本展收录 ${sorted[0].year}—${sorted.at(-1).year} 年的 ${exhibits.length} 件精选产品。产品编年史以 ${chronicles.categories.length} 条阅读线和45个阶段讲述产品的变化，暂无完整稿的阶段标明准备中；馆藏仍可按 ${categories.length} 种主类型和年代查找。我们选择形态、交互或用途具有代表性的产品，不以销量或排名定义它们的价值，也不宣称覆盖完整的电子产品史。</p><div class="about-principles"><article><h3>真实的产品</h3><p>标明型号与代际，用可追溯的实物照片呈现外观，避免把后续型号的功能移植到初代产品。</p></article><article><h3>清楚的依据</h3><p>史实连接品牌档案、博物馆与原始发布资料；策展解读独立标注，供读者判断。</p></article><article><h3>克制的展示</h3><p>照片、特点与历史意义优先。没有自动播放，站外影像保留文字摘要与原发布页入口。</p></article></div><h2>关于范围与年代</h2><p>年份依据产品发布、上市或获奖记录；获奖年明确标注，不等同上市时间，不同市场也可能存在时间差。每件展品的档案与史料说明采用的口径。所选产品并不代表每个国家、品牌或技术路线；未收录不意味着缺乏历史价值。</p><h2>影像与版权</h2><p>照片依据逐图注明的授权条件使用，包括开放许可、Unsplash许可及注明限制的原图转载许可；摄影作品的许可不代表品牌背书。尺寸、格式处理或原样转载方式逐图说明，原始出处、作者与许可在每件展品旁保留。视频采用原发布方页面外链，不复制或重新托管视频文件。少量实物画面取自明确开放许可的视频，图片旁标明原作者、许可与原发布页；第三方服务不可访问时，展品正文仍然完整。</p><h2 id="credits">照片来源与署名</h2><ul class="source-list">${sorted.map(e=>`<li><a href="${path(e)}">${esc(e.name)}</a>${credit(e)}</li>`).join('')}</ul><h2>阅读原始史料</h2><p>每个详情页的事实段落设有引用入口，页末列出具体资料标题、发布方与链接。内容更新于 ${esc(chronicles.contentUpdatedOn||reviewedOn)}，各来源保留实际核查日期。</p><a class="button primary" href="/exhibits/">进入馆藏 ↗</a></div>`,'about');
 await page('404.html','未找到展品',`<section class="not-found"><p class="eyebrow">未找到展品</p><h1>这件展品不在当前展厅</h1><p>地址可能有误，回到馆藏继续探索。</p><a class="button primary" href="/exhibits/">返回馆藏 ↗</a></section>`);
+await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemap.map(url => `  <url><loc>${esc(url)}</loc></url>`).join('\n')}
+</urlset>
+`);
 console.log(`Built ${exhibits.length} exhibit pages and 7 public pages → dist/`);
