@@ -31,9 +31,11 @@ npm test
 
 [GitHub Actions](.github/workflows/verify.yml) 在 Node.js 22 和 24 上执行以上检查，并核对生成的馆藏数据与提交版本是否一致。测试会读取 `dist/` 内的页面，检查页面摘要、站点地图和照片署名。
 
-浏览器回归会将截图和结果写入 `docs/evidence/`。建议在独立副本中启动预览，再传入本地 Playwright 和 Chrome 的路径。
+启动本地预览后，用 Playwright 和 Chrome 检查页面。首页检查覆盖实物对照、三条参观路线、藏品问答和详情返回，截图保存在 `output/home-gallery/`。特展、实物标记、照片放大、图录翻页和编年史返回位置的截图保存在 `output/phase-one/`。最后三条命令会写入 `docs/evidence/`，建议在独立副本中运行。
 
 ```sh
+node tests/home-browser.mjs /path/to/playwright /path/to/chrome
+node tests/exhibition-browser.mjs /path/to/playwright /path/to/chrome
 node tests/expanded-browser.mjs /path/to/playwright /path/to/chrome
 node tests/awards-browser.mjs /path/to/playwright /path/to/chrome
 node tests/photos-browser.mjs /path/to/playwright /path/to/chrome docs/evidence/photo-expansion/round4
@@ -43,6 +45,8 @@ node tests/photos-browser.mjs /path/to/playwright /path/to/chrome docs/evidence/
 
 ## 维护馆藏
 
+- 在[特展配置](src/exhibition.json)中维护首页主展品、参观顺序、图录首选和部件讲解。标记坐标以照片左上角为原点，按照片宽高的百分比填写。更换照片后核对标记位置。
+- 同一配置里的 `comparison` 指定两件对照展品，`trails` 用编年史类别和展品编号串起三条参观路线，`riddles` 保存题目、线索和答案。更换实物照片后分别检查桌面 `focus` 和窄屏 `compactFocus` 的横纵百分比、猜题的 `zoom` 倍率及局部展示许可。
 - 编辑[馆藏资料](docs/collection.json)和[产品编年史](docs/chronicles.json)，沿用展品编号和网址标识。构建会更新[站点数据](src/collection.json)。
 - 修订内容时，注明准确型号、原始来源、资料支持的说法、核对日期和证据范围。分别标明策展解读、厂商表述和个人体验。
 - 补图前核对准确型号、原始文件、许可和允许的处理方式。在[照片登记表](src/image-overrides.json)中保存作者、来源、许可和转换记录。[最新一批照片](docs/evidence/photo-expansion/round4/imported-photos.json)同时记录原图和发布文件的校验值。图片处理脚本另用 Sharp。

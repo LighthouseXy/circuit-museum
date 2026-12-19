@@ -7,6 +7,7 @@ const { chromium } = require(process.argv[2] || process.env.MUSEUM_PLAYWRIGHT_PA
 const base = process.env.MUSEUM_URL || 'http://127.0.0.1:4173';
 const collection = JSON.parse(await readFile('src/collection.json','utf8'));
 const { chronicles, videos } = collection;
+const exhibition=JSON.parse(await readFile('src/exhibition.json','utf8'));
 const exhibits = collection.exhibits.map(e=>({...e,legacyCategory:e.legacyCategory||e.category,category:collection.categoryAssignments?.[e.slug]||e.category,readingLine:collection.readingLineAssignments?.[e.slug]||e.readingLine}));
 const editorialManifest=JSON.parse(await readFile('docs/expansion/editorial-import-manifest.json','utf8'));
 const approvedSlugs=new Set(editorialManifest.packets.flatMap(packet=>packet.slugs));
@@ -62,7 +63,8 @@ async function assertMobileChronicle(id) {
   const feature=section.locator('[data-chronicle-feature]');
   const featured=bySlug.get(c.featuredSlug);
   if(!featured) { assert(await section.getByRole('heading').first().isVisible()); return; }
-  const name=feature.getByRole('heading',{name:featured.name,exact:true});
+  const name=feature.locator('h3');
+  assert((await name.innerText()).includes(featured.name));
   assert(await name.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}),`${id}: featured name must be in initial viewport`);
   const imageOrRecord=feature.locator('img[data-exhibit-image], .archive-stage').first();
   assert(await imageOrRecord.evaluate(e=>{const r=e.getBoundingClientRect();return Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>=32}),`${id}: featured photo or record must enter the initial viewport`);
@@ -79,18 +81,18 @@ try {
       assert.deepEqual(await page.locator('.site-header nav a').evaluateAll(links=>links.map(a=>({href:a.getAttribute('href'),text:a.textContent.trim()}))),expectedNavigation,`Main navigation order: ${route}`);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`overflow ${route} @ ${width}`);
       if(width===390 && route==='/exhibits/') {
-        assert(await page.locator('.exhibit-card h3').first().evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'First product name must enter the initial mobile viewport');
-        assert(await page.locator('.exhibit-card .image-stage').first().evaluate(e=>{const r=e.getBoundingClientRect();return Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>=32}),'First product photo or record must enter the initial mobile viewport');
+        assert(await page.locator('.plate:visible b').first().evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight),'First product name must enter the initial mobile viewport');
+        assert(await page.locator('.plate:visible .image-stage').first().evaluate(e=>{const r=e.getBoundingClientRect();return Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>=32}),'First product photo or record must enter the initial mobile viewport');
       }
       if(route==='/') {
         assert((await page.locator('h1').textContent()).trim().length>0);
         assert.equal(await page.locator('[data-chronicle]').count(),0,'Homepage must be independent of product chronicles');
-        assert.equal(await page.locator('.home-development[data-home-row]').count(),12);
-        if(width===320||width===390) assert(await page.locator('.home-development .image-stage').first().evaluate(e=>{const r=e.getBoundingClientRect();return Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>=32}),`Homepage first photograph or record enters viewport at ${width}px`);
-        const collectionEntry=page.locator('[data-home-collection]');
+        assert.equal(await page.locator('.museum-index [data-home-row]').count(),12);
+        if(width===320||width===390) assert(await page.locator('.main-photo .image-stage').first().evaluate(e=>{const r=e.getBoundingClientRect();return Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>=32}),`Homepage first photograph or record enters viewport at ${width}px`);
+        const collectionEntry=page.locator('.site-header nav a[href="/exhibits/"]');
         assert.equal(await collectionEntry.getAttribute('href'),'/exhibits/');
         assert(await collectionEntry.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth}),`Homepage collection entry must be in initial viewport at ${width}px`);
-        assert.equal(await page.locator('.home-development[data-home-row]').count(),12);
+        assert.equal(await page.locator('.exhibition-path a').count(),4);
       }
       if(route.startsWith('/chronicles/')) {
         assert.equal(await page.locator('h1').textContent(),'产品编年史');
@@ -112,7 +114,10 @@ try {
   await page.goto(base+'/');
   await page.locator('[data-home-collection]').click();
   await page.waitForURL(url=>url.pathname==='/exhibits/');
+  assert.equal(await page.locator('.plate:visible').count(),8);
+  await page.locator('#change-view').click();
   assert(await page.locator('#catalog-grid').isVisible());
+  assert.equal(await page.locator('.exhibit-card:visible').count(),exhibits.length);
   await page.getByRole('navigation',{name:'主导航'}).getByRole('link',{name:'首页',exact:true}).click();
   assert((await page.locator('h1').textContent()).trim().length>0);
   await page.locator('.home-entry-links a[href="/chronicles/"]').click();
@@ -129,11 +134,16 @@ try {
       await page.goto(base+`/chronicles/?type=${c.id}`);
       const section=await selectedChronicle(c.id);
       assert.equal(await page.locator('h1').textContent(),'产品编年史');
-      assert.equal(await page.locator(`[data-chronicle-tab="${c.id}"]`).first().getAttribute('aria-current'),'true');
+      assert.equal(await page.locator('#chronicle-type').inputValue(),c.id);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${c.id} overflow at ${width}`);
       if(width===390) await assertMobileChronicle(c.id);
       const nodes=section.locator('[data-node-id]');
-      const renderedIds=[...c.stages.flatMap(stage=>stage.nodeIds),...c.nodes.filter(n=>n.kind==='background').map(n=>n.id)];
+      const renderedIds=c.stages.flatMap(stage=>{
+        const ids=stage.nodeIds;
+        const award=id=>c.nodes.find(n=>n.id===id).dateKind==='award';
+        return [...ids.filter(id=>!award(id)), ...ids.filter(award)];
+      }).concat(c.nodes.filter(n=>n.kind==='background').map(n=>n.id));
+      await section.locator('details').evaluateAll(items=>items.forEach(item=>item.open=true));
       assert.deepEqual(await nodes.evaluateAll(items=>items.map(e=>e.dataset.nodeId)),renderedIds);
       assert.deepEqual(await nodes.evaluateAll(items=>items.map(e=>Number(e.dataset.year))),renderedIds.map(id=>c.nodes.find(n=>n.id===id).year));
       for(const n of c.nodes) {
@@ -156,7 +166,7 @@ try {
           assert.equal(target.searchParams.get('type'),c.id);
           assert.equal(target.searchParams.get('node'),n.id);
           if(e.image) await decodeImage(node.locator('img[data-exhibit-image]').first());
-          else assert(await node.locator('.archive-stage').isVisible(),`${n.id}: explicit missing photo`);
+          else { assert.equal(await node.locator('img').count(),0); assert(await node.locator('.node-entry strong').isVisible(),n.id); }
         }
       }
       assert((await section.innerText()).includes(chronicles.contentUpdatedOn||chronicles.checkedThrough),`${c.id}: content update date must be visible`);
@@ -167,27 +177,36 @@ try {
   }
   await page.setViewportSize({width:390,height:844});
   await page.goto(base+'/chronicles/?type=phones');
-  await page.locator('[data-chronicle-tab="computers"]').first().click();
+  await page.locator('#chronicle-type').selectOption('computers');
   await selectedChronicle('computers');
   assert.equal(new URL(page.url()).searchParams.get('type'),'computers');
   await page.reload();
   await selectedChronicle('computers');
-  await page.locator('[data-chronicle-tab="headphones"]').first().click();
+  await page.locator('#chronicle-type').selectOption('headphones');
   await selectedChronicle('headphones');
   await page.goBack();
   await selectedChronicle('computers');
   await page.goForward();
   await selectedChronicle('headphones');
-  await page.locator('[data-chronicle-tab="phones"]').first().focus();
+  await page.locator('#chronicle-type').selectOption('phones');
+  const phoneSection=await selectedChronicle('phones');
+  const firstStage=phoneSection.locator('.chronicle-stage').first();
+  await firstStage.locator(':scope > summary').focus();
   await page.keyboard.press('Enter');
-  await selectedChronicle('phones');
+  assert(await firstStage.evaluate(el=>el.open),'Keyboard opens the first stage');
+  await page.keyboard.press('Space');
+  assert(!await firstStage.evaluate(el=>el.open),'Keyboard collapses the first stage');
   check('Type links, keyboard, share URL, reload and browser history retain the selected chronicle');
   for(const c of chronicles.categories) {
     const n=c.nodes.find(n=>n.kind==='exhibit');
     if(!n) continue;
     await page.goto(base+`/chronicles/?type=${c.id}`);
     const section=await selectedChronicle(c.id);
-    await section.locator(`[data-node-id="${n.id}"] [data-chronicle-detail]`).first().click();
+    const stage=c.stages.find(s=>s.nodeIds.includes(n.id));
+    const disclosure=section.locator('#'+stage.id);
+    await disclosure.locator(':scope > summary').click();
+    if(n.dateKind==='award') await disclosure.locator('.award-group > summary').click();
+    await section.locator('[data-node-id="'+n.id+'"] [data-chronicle-detail]').first().click();
     await page.locator('[data-return]').waitFor();
     const expected=`/chronicles/?type=${c.id}#${n.id}`;
     await page.waitForFunction(url=>document.querySelector('[data-return]')?.getAttribute('href')===url,expected);
@@ -218,7 +237,7 @@ try {
   await page.locator('#chronicle-empty').waitFor({state:'visible'});
   assert.equal(await page.locator('[data-chronicle]:visible').count(),0);
   await page.screenshot({path:'docs/evidence/expanded-chronicle-empty.png',fullPage:false});
-  await page.locator('[data-chronicle-tab="phones"]').first().click();
+  await page.locator('#chronicle-type').selectOption('phones');
   await selectedChronicle('phones');
   assert(!await page.locator('#chronicle-empty').isVisible());
   await page.goto(base+'/timeline/');
@@ -355,7 +374,7 @@ try {
   assert.equal(new URL(page.url()).hash,'#main');
   assert.equal(await page.locator('iframe,video[autoplay]').count(),0);
   await page.emulateMedia({reducedMotion:'reduce'});
-  const active=page.locator('.home-development').first();
+  const active=page.locator('.home-introduction');
   const motion=await active.locator('img[data-exhibit-image], .archive-stage').first().evaluate(e=>{
     const style=getComputedStyle(e);
     return [style.transitionDuration,style.animationDuration].flatMap(value=>value.split(',').map(duration=>parseFloat(duration)*(duration.trim().endsWith('ms')?0.001:1)));
@@ -378,27 +397,36 @@ try {
     check('Imaging stage 3 and 4 retain viewport positioning through three consecutive reloads');
   await page.setViewportSize({width:390,height:844});
   await page.goto(base+'/chronicles/?type=phones');
-  await page.locator('[data-chronicle-tab="computers"]').first().click();
+  await page.locator('#chronicle-type').selectOption('computers');
   await selectedChronicle('computers');
   assert.equal(new URL(page.url()).searchParams.get('type'),'computers');
   await page.reload();
   await selectedChronicle('computers');
-  await page.locator('[data-chronicle-tab="headphones"]').first().click();
+  await page.locator('#chronicle-type').selectOption('headphones');
   await selectedChronicle('headphones');
   await page.goBack();
   await selectedChronicle('computers');
   await page.goForward();
   await selectedChronicle('headphones');
-  await page.locator('[data-chronicle-tab="phones"]').first().focus();
+  await page.locator('#chronicle-type').selectOption('phones');
+  const phoneSection=await selectedChronicle('phones');
+  const firstStage=phoneSection.locator('.chronicle-stage').first();
+  await firstStage.locator(':scope > summary').focus();
   await page.keyboard.press('Enter');
-  await selectedChronicle('phones');
+  assert(await firstStage.evaluate(el=>el.open),'Keyboard opens the first stage');
+  await page.keyboard.press('Space');
+  assert(!await firstStage.evaluate(el=>el.open),'Keyboard collapses the first stage');
   check('Type links, keyboard, share URL, reload and browser history retain the selected chronicle');
   for(const c of chronicles.categories) {
     const n=c.nodes.find(n=>n.kind==='exhibit');
     if(!n) continue;
     await page.goto(base+`/chronicles/?type=${c.id}`);
     const section=await selectedChronicle(c.id);
-    await section.locator(`[data-node-id="${n.id}"] [data-chronicle-detail]`).first().click();
+    const stage=c.stages.find(s=>s.nodeIds.includes(n.id));
+    const disclosure=section.locator('#'+stage.id);
+    await disclosure.locator(':scope > summary').click();
+    if(n.dateKind==='award') await disclosure.locator('.award-group > summary').click();
+    await section.locator('[data-node-id="'+n.id+'"] [data-chronicle-detail]').first().click();
     await page.locator('[data-return]').waitFor();
     const expected=`/chronicles/?type=${c.id}#${n.id}`;
     await page.waitForFunction(url=>document.querySelector('[data-return]')?.getAttribute('href')===url,expected);
@@ -429,7 +457,7 @@ try {
   await page.locator('#chronicle-empty').waitFor({state:'visible'});
   assert.equal(await page.locator('[data-chronicle]:visible').count(),0);
   await page.screenshot({path:'docs/evidence/expanded-chronicle-empty.png',fullPage:false});
-  await page.locator('[data-chronicle-tab="phones"]').first().click();
+  await page.locator('#chronicle-type').selectOption('phones');
   await selectedChronicle('phones');
   assert(!await page.locator('#chronicle-empty').isVisible());
   await page.goto(base+'/timeline/');
@@ -443,13 +471,15 @@ try {
     const section=await selectedChronicle(c.id);
     assert.equal(await section.locator('.chronicle-stage[id][data-stage-id]').count(),c.stages.length);
     for(const stage of c.stages) {
-      const locator=section.locator(`.stage-locator a[href="#${stage.id}"]`);
+      const disclosure=section.locator('#'+stage.id);
+      if(!await disclosure.evaluate(el=>el.open)) await disclosure.locator(':scope > summary').click();
+      const locator=disclosure.locator('a[href="#'+stage.id+'"]');
       assert.equal(await locator.count(),1,stage.id);
       await locator.click();
       await page.waitForFunction(id=>location.hash===`#${id}`,stage.id);
       const shared=page.url();
       const historyLength=await page.evaluate(()=>history.length);
-      await page.locator(`[data-chronicle-tab="${c.id}"]`).first().click();
+      await page.locator('#chronicle-type').selectOption(c.id);
       assert.equal(await page.evaluate(()=>history.length),historyLength,`${c.id}: repeated type selection does not add history`);
       assert.equal(page.url(),shared,`${c.id}: repeated type retains stage URL`);
       await page.reload(); await selectedChronicle(c.id);
@@ -482,6 +512,7 @@ try {
     await staticPage.goto(base+'/chronicles/');
     assert.equal(await staticPage.locator('[data-chronicle]:visible').count(),chronicles.categories.length);
     assert.equal(await staticPage.locator('.chronicle-stage:visible').count(),45);
+    await staticPage.locator('.chronicle-stage, .award-group, .historical-context').evaluateAll(items=>items.forEach(item=>item.open=true));
     assert.equal(await staticPage.locator('.chronicle-node:visible').count(),chronicles.categories.flatMap(c=>c.nodes).length);
     assert(await staticPage.locator('.chronicle-node a[href^="https://"]').count()>0);
     await staticPage.screenshot({path:'docs/evidence/expanded-no-js-chronicles.png'});
@@ -509,17 +540,16 @@ try {
   } finally {await blocked.close();}
   check('Unavailable sessionStorage preserves URL context, chronicle selection and catalog search');
   await page.goto(base+'/');
-  const homeStageLinks=await page.locator('.home-development a[href^="/chronicles/?type="][href*="#"]').evaluateAll(links=>[...new Set(links.map(a=>a.getAttribute('href')))]);
-  assert(homeStageLinks.length>=12,'Homepage reading rows expose usable stage entries');
-  for(const href of homeStageLinks) {
+  const homeLineLinks=await page.locator('.museum-index a[href^="/chronicles/?type="]').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+  assert.deepEqual(homeLineLinks.sort(),chronicles.categories.map(c=>'/chronicles/?type='+c.id).sort());
+  for(const href of homeLineLinks) {
     await page.goto(base+'/');
-    await page.locator(`.home-development a[href="${href}"]`).first().click();
-    const target=new URL(href,base);
-    await selectedChronicle(target.searchParams.get('type'));
-    assert.equal(new URL(page.url()).hash,target.hash);
-    await page.waitForFunction(id=>{const r=document.getElementById(id)?.getBoundingClientRect();return r&&r.top>=0&&r.top<innerHeight},target.hash.slice(1),{timeout:5000});
+    await page.locator('.museum-index > summary').click();
+    await page.locator('.museum-index a[href="'+href+'"]').click();
+    await selectedChronicle(new URL(href,base).searchParams.get('type'));
+    assert(await page.locator('[data-chronicle]:visible .chronicle-stage > summary').first().isVisible());
   }
-  check('Every homepage stage entry reaches the selected reading line and visible stage');
+  check('Every museum directory entry reaches its reading line with visible stages');
   for(const width of [320,390,768,1440]) {
     await page.setViewportSize({width,height:width>1000?1000:844});
     for(const slug of ['sony-tps-l2','epson-ep101','toshiba-er4','switchbot-s10','valve-steam-controller-2026']) {
@@ -527,7 +557,9 @@ try {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${slug}: new summary overflows ${width}`);
       const preview=page.locator('.significance-preview');
       assert(await preview.isVisible(),`${slug}: significance preview ${width}`);
-      assert((await preview.innerText()).includes(bySlug.get(slug).readerTakeaway||bySlug.get(slug).significance.split(/[。！？]/)[0]),`${slug}: preview uses existing narrative`);
+      const e=bySlug.get(slug);
+      const lead=exhibition.records[slug]?.lead || e.readerTakeaway || e.presentation?.summary || e.summary;
+      assert((await page.locator('.object-label').innerText()).includes(lead),slug+' preview uses the approved lead');
       await preview.locator('a[href="#significance"]').click();
       await page.waitForFunction(()=>location.hash==='#significance');
       assert(await page.locator('#significance').isVisible());

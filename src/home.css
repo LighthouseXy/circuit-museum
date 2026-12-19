@@ -1,0 +1,179 @@
+/* 首页特展下方的实物对照 */
+.home-section {
+  --gap: clamp(22px, 3.25vw, 42px);
+  border-top: 1px solid var(--ink);
+  padding-block: var(--gap);
+}
+.home-section h2, .home-section h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+.home-section h2 { font-size: clamp(23px, 3.35vw, 32px); }
+.home-section .text-link { gap: 7px; white-space: nowrap; }
+.home-section button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.home-section time { color: var(--signal); }
+#comparison { border-color: var(--rule); padding-top: clamp(25px, 3.8vw, 46px); }
+#comparison .eyeline { margin-bottom: 9px; }
+.compare-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 22px; }
+.compare-heading h2 { font-size: clamp(26px, 4.5vw, 42px); }
+.compare-heading button { flex: none; }
+.compare-pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2.8vw, 32px); }
+.compare-item, .trail-panel li a, .riddle-answer a { color: var(--ink); }
+.compare-photo, .riddle-photo {
+  position: relative;
+  overflow: hidden;
+  background: light-dark(#eeede8, #e5e4df);
+}
+.compare-photo { aspect-ratio: 2 / 1; }
+.compare-photo img, .riddle-photo img { position: absolute; width: 100%; height: 100%; }
+.closeup .compare-photo img { object-fit: cover; object-position: var(--focus); }
+.compare-item figcaption { margin-top: 15px; }
+.compare-label { display: flex; align-items: baseline; gap: 10px; }
+.compare-label strong { font-size: clamp(16px, 2vw, 19px); letter-spacing: -.015em; font-weight: 600; }
+.compare-label strong span, .trail-panel strong span { font-weight: 400; font-size: .87em; white-space: nowrap; }
+.compare-text { display: block; margin-top: 5px; color: var(--soft); font-size: clamp(15px, 1.75vw, 17px); line-height: 1.75; text-wrap: balance; }
+.compare-item:hover strong, .trail-panel li a:hover strong, .riddle-answer a:hover { color: var(--signal); }
+
+/* 参观路线 */
+.trail-grid { margin-top: clamp(16px, 2.2vw, 26px); }
+.trail summary {
+  display: grid;
+  grid-template-columns: clamp(58px, 15vw, 71px) 1fr 20px;
+  gap: clamp(10px, 3.3vw, 19px);
+  align-items: center;
+  min-height: 64px;
+  padding-block: 15px;
+  color: var(--ink);
+}
+.trail + .trail summary { border-top: 1px solid var(--rule); }
+.trail-sketch {
+  width: 100%;
+  height: auto;
+  margin-left: -3px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketch-enamel { fill: var(--paper); }
+.sketch-toner, .sketch-inset { fill: var(--ink); }
+.sketch-inset, .sketch-shine { stroke: var(--paper); }
+.sketch-dye, .sketch-highlight { stroke: var(--signal); }
+.sketch-dye { fill: var(--signal); }
+.trail-title { display: grid; align-content: start; gap: 4px; }
+.trail-title .digits { color: var(--soft); }
+.trail-title strong { font-size: clamp(15px, 2vw, 18px); letter-spacing: -.015em; line-height: 1.45; font-weight: 600; text-wrap: balance; }
+.trail-sign { width: 18px; height: 18px; display: grid; place-items: center; color: var(--signal); }
+.trail-sign::before, .trail-sign::after { grid-area: 1/1; content: ""; width: 15px; height: 1.5px; background: currentColor; }
+.trail:not([open]) .trail-sign::after { transform: rotate(90deg); }
+.trail[open] summary strong, .trail summary:hover strong { color: var(--signal); }
+.trail-panel {
+  margin-bottom: 14px;
+  background: var(--well);
+  padding: 6px clamp(15px, 2.2vw, 26px);
+}
+.trail-panel ol { padding: 0; list-style: none; }
+.trail-panel li + li { border-top: 1px solid var(--rule); }
+.trail-panel li a { display: grid; grid-template-columns: 40px 1fr; align-items: baseline; gap: 4px 9px; padding-block: 14px; }
+.trail-panel strong { font-weight: 600; line-height: 1.4; }
+.trail-note { color: var(--soft); grid-column: 2; text-wrap: pretty; font-size: 14px; line-height: 1.7; }
+.trail-panel > a { border-top: 1px solid var(--rule); display: flex; justify-content: flex-end; }
+@supports selector(details::details-content) {
+  @media (min-width: 701px) {
+    .trail-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .trail, .trail::details-content { display: contents; }
+    .trail:not([open]) .trail-panel { display: none; }
+    .trail summary {
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto 1fr;
+      align-items: start;
+      gap: 11px;
+      padding: 0 clamp(14px, 2.75vw, 35px) 2px;
+    }
+    .trail:first-child summary { padding-left: 0; }
+    .trail:last-child summary { padding-right: 0; }
+    .trail + .trail summary { border-top: 0; border-left: 1px solid var(--rule); }
+    .trail-sketch { width: clamp(72px, 9.5vw, 94px); }
+    .trail-title { grid-row: 2; grid-column: 1/-1; gap: 6px; }
+    .trail-sign { margin-top: 12px; }
+    .trail-panel { grid-row: 2; grid-column: 1/-1; margin: 24px 0 0; padding-block: 10px 5px; }
+    .trail-panel ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(18px, 3vw, 38px); }
+    .trail-panel li + li { border: 0; }
+    .trail-panel li a { grid-template-columns: 1fr; gap: 7px; padding-bottom: 21px; }
+    .trail-panel strong { font-size: 16px; }
+    .trail-note { grid-column: 1; font-size: 15px; text-wrap: balance; }
+  }
+}
+
+/* 藏品问答 */
+#quiz {
+  display: grid;
+  grid-template-columns: clamp(116px, 18vw, 191px) 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: clamp(17px, 3vw, 37px);
+  border-bottom: 1px solid var(--rule);
+  padding-block: clamp(21px, 3.1vw, 34px);
+}
+#quiz-title {
+  grid-area: 1/2;
+  align-self: end;
+  margin-bottom: 8px;
+  color: var(--signal);
+  font: 600 13px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: .065em;
+}
+#questions, .riddle { display: contents; }
+.riddle-photo { grid-area: 1 / 1 / 3 / 2; aspect-ratio: 1.56; width: 100%; }
+.riddle:not(.revealed) img {
+  max-width: none;
+  width: var(--crop-width);
+  height: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(var(--crop-x), var(--crop-y));
+}
+.riddle.revealed img { padding: 5px; }
+.riddle-question, .riddle-answer { grid-area: 2 / 2; align-self: start; }
+.riddle h3 { font-size: clamp(19px, 2.9vw, 29px); line-height: 1.45; letter-spacing: -.015em; }
+.riddle-answer h3 a { display: inline-flex; align-items: baseline; gap: 12px; min-height: 44px; }
+.riddle-answer h3 span { color: var(--signal); font: 400 16px/1 var(--mono); }
+.riddle p { color: var(--soft); font-size: 15px; line-height: 1.7; margin-top: 4px; }
+[data-quiz-action] { grid-area: 1 / 3 / 3 / 4; min-width: 66px; justify-content: flex-end; }
+#quiz + .photo-credits { margin-top: 7px; }
+.riddle:has(img[hidden]) .riddle-clue { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
+
+@media (max-width: 700px) {
+  .compare-heading { margin-bottom: 13px; }
+  .compare-photo { aspect-ratio: 1.5; }
+  .closeup .compare-photo img { object-position: var(--compact-focus); }
+  .compare-label { gap: 7px; }
+  .compare-label strong { font-size: 15px; }
+  #trails { padding-bottom: 12px; }
+  .trail-grid { margin-top: 8px; }
+}
+@media (max-width: 540px) {
+  #comparison .eyeline { margin-bottom: 1px; }
+  .compare-heading { margin-bottom: 10px; }
+  .compare-heading h2 { font-size: clamp(18px, 6vw, 27px); }
+  .compare-heading button, [data-quiz-action] { font-size: 13px; gap: 5px; }
+  .compare-photo { aspect-ratio: 1.15; }
+  .compare-item figcaption { margin-top: 9px; }
+  .compare-label { display: grid; gap: 2px; }
+  .compare-label strong { font-size: clamp(13px, 3.75vw, 15px); }
+  .compare-text { font-size: 14px; line-height: 1.65; text-wrap: pretty; }
+  .trail-title { gap: 2px; }
+  .trail-title strong { font-size: clamp(14px, 4.15vw, 17px); }
+  #quiz { grid-template-columns: clamp(85px, 27vw, 122px) 1fr; grid-template-rows: auto auto auto; gap: 0 16px; padding-block: 19px 9px; }
+  #quiz-title { font-size: 12px; margin-bottom: 5px; }
+  .riddle h3 { font-size: clamp(17px, 4.6vw, 21px); }
+  .riddle-photo { grid-row: 1/4; aspect-ratio: 1; align-self: start; }
+  .riddle p { font-size: 14px; }
+  .riddle-answer h3 a { gap: 7px; }
+  [data-quiz-action] { grid-area: 3/2; justify-content: flex-start; justify-self: start; }
+}

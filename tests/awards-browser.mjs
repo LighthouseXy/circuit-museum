@@ -9,6 +9,7 @@ try {
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:900});
   await page.goto(`${base}/exhibits/`);
+  await page.locator('#change-view').click();
   const products=await page.locator('#catalog-data').evaluate(e=>JSON.parse(e.textContent));
   assert.equal(products.length,400);
   for(const program of ['red-dot','australian-good-design','g-mark']){

@@ -31,9 +31,11 @@ npm test
 
 [GitHub Actions](.github/workflows/verify.yml) runs these checks on Node.js 22 and 24 and checks that the generated catalog matches the committed version. Tests read the pages in `dist/`, including their metadata, sitemap and photo credits.
 
-For browser checks, start the preview in a separate checkout. The scripts write screenshots and results under `docs/evidence/`. Supply local paths to Playwright and Chrome.
+Run the browser checks against the local preview. The homepage check covers the photo comparison, three trails, quiz and return links. It saves screenshots in `output/home-gallery/`. The exhibition check covers the tour, photo markers, zoom, folio pages and chronicle links. It saves screenshots in `output/phase-one/`. Run the last three checks in a separate checkout to keep existing evidence in `docs/evidence/` intact.
 
 ```sh
+node tests/home-browser.mjs /path/to/playwright /path/to/chrome
+node tests/exhibition-browser.mjs /path/to/playwright /path/to/chrome
 node tests/expanded-browser.mjs /path/to/playwright /path/to/chrome
 node tests/awards-browser.mjs /path/to/playwright /path/to/chrome
 node tests/photos-browser.mjs /path/to/playwright /path/to/chrome docs/evidence/photo-expansion/round4
@@ -43,6 +45,8 @@ node tests/photos-browser.mjs /path/to/playwright /path/to/chrome docs/evidence/
 
 ## Maintain the collection
 
+- Edit [the exhibition](src/exhibition.json) to change the featured object, tour order, first folio page and photo notes. Marker coordinates are percentages of the original photo width and height, measured from its top left. Check their placement when replacing a photo.
+- In the same file, `comparison` pairs two objects, `trails` links three sets of exhibit slugs to their chronicles, and `riddles` holds questions, clues and answers. After replacing a photo, check the horizontal and vertical percentages for `focus` and `compactFocus`, the quiz `zoom` factor and permission to show close-ups.
 - Edit [the catalog](docs/collection.json) and [chronicles](docs/chronicles.json). Keep exhibit IDs and slugs stable. The build regenerates [the site data](src/collection.json).
 - For corrections, include the precise model, original source, supported claim, date checked and any limits of the evidence. Distinguish curatorial interpretation, manufacturer claims and individual experience.
 - Match each photo to the exact model and check the source file, license and permitted edits. Record its creator, source, terms and changes in [the image registry](src/image-overrides.json). See [the latest photo records](docs/evidence/photo-expansion/round4/imported-photos.json) for source and output checksums. Optional image-processing scripts use Sharp.

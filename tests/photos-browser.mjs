@@ -17,6 +17,7 @@ try{
    const img=page.locator('.detail-image img[data-exhibit-image]');
    await img.evaluate(async e=>{e.loading='eager';await e.decode();if(!e.naturalWidth)throw new Error('undecoded');});
    assert.equal(await img.getAttribute('src'),r.path);
+   await page.locator('.detail-image .photo-credits > summary').click();
    const credit=page.locator('.detail-image .credit');const text=await credit.innerText();
    for(const value of [r.creator,r.license,r.caption,r.changes,r.workTitle])assert(normalize(text).includes(normalize(value)),`${width} ${r.slug} missing attribution: ${value}`);
    const links=await credit.locator('a').evaluateAll(es=>es.map(e=>e.href));

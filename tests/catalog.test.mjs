@@ -118,7 +118,7 @@ test('independent homepage introduces the museum and links to collection and pro
   }
   const [home,,chronicle]=pages;
   assert.match(home,/<h1>[\s\S]+?<\/h1>/);
-  assert(home.includes('真实电子产品的线上博物馆'));
+  assert(home.includes(`本馆收录 ${exhibits.length} 件电子产品，按 ${chronicles.categories.length} 个主题编排产品编年史。`));
   assert.match(home,/<a[^>]*data-home-collection[^>]*href="\/exhibits\/"/);
   assert(home.includes('href="/chronicles/">阅读产品编年史'));
   assert.equal([...home.matchAll(/data-home-row=/g)].length,12);
